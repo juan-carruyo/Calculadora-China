@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Comida China Venezolana — Calculadora de recetas</title>
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CCV Calculadora">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#B3272D">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --red: #B3272D;
+    --red-deep: #7C1D22;
+    --red-glow: #D4433B;
+    --gold: #C79A3E;
+    --gold-soft: #E7CE94;
+    --cream: #F4EEDF;
+    --paper: #FFFFFF;
+    --ink: #2A1D16;
+    --ink-soft: #7A6A5C;
+    --line: #E4D9C4;
+    --radius: 14px;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'Source Sans 3', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app{ min-height: 100%; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,0.06), transparent 45%),
+      radial-gradient(circle at 85% 80%, rgba(0,0,0,0.15), transparent 50%),
+      linear-gradient(160deg, var(--red-glow) 0%, var(--red) 45%, var(--red-deep) 100%);
+    width: 100%;
+    padding: 56px 24px 44px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before, .hero::after{
+    content:"";
+    position:absolute;
+    border: 1.5px solid rgba(255,255,255,0.14);
+    border-radius: 50%;
+  }
+  .hero::before{ width:340px; height:340px; top:-140px; left:-90px; }
+  .hero::after{ width:220px; height:220px; bottom:-120px; right:-40px; }
+
+  .hero-eyebrow{
+    position:relative;
+    display:inline-flex;
+    align-items:center;
+    gap:10px;
+    color: var(--gold-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .hero-eyebrow span.dash{ width:22px; height:1px; background: var(--gold-soft); display:inline-block; }
+
+  .hero h1{
+    position:relative;
+    margin:0;
+    color:#fff;
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: clamp(30px, 6.4vw, 58px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+
+  .hero p.sub{
+    position:relative;
+    margin: 16px auto 0;
+    max-width: 480px;
+    color: rgba(255,255,255,0.88);
+    font-family:'Fraunces', serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(15px, 2.6vw, 19px);
+  }
+
+  /* ---------- CONTENT SHELL ---------- */
+  .shell{
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 34px 20px 80px;
+  }
+
+  /* ---------- RECIPE PICKER ---------- */
+  .picker-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin: 0 0 12px 2px;
+  }
+
+  .picker{
+    display:flex;
+    gap:10px;
+    overflow-x:auto;
+    padding-bottom: 10px;
+    margin-bottom: 30px;
+    scrollbar-width: thin;
+  }
+  .picker::-webkit-scrollbar{ height:6px; }
+  .picker::-webkit-scrollbar-thumb{ background: var(--gold-soft); border-radius: 10px; }
+
+  .chip{
+    flex: 0 0 auto;
+    padding: 10px 18px;
+    border-radius: 999px;
+    border: 1.5px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-family:'Source Sans 3', sans-serif;
+    font-weight: 600;
+    font-size: 14.5px;
+    cursor:pointer;
+    transition: all .15s ease;
+    white-space: nowrap;
+  }
+  .chip:hover{ border-color: var(--gold); }
+  .chip.active{
+    background: var(--red);
+    border-color: var(--red);
+    color:#fff;
+  }
+
+  /* ---------- RECIPE CARD ---------- */
+  .card{
+    background: var(--paper);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    overflow:hidden;
+  }
+
+  .card-head{
+    padding: 28px 28px 0;
+  }
+  .card-head h2{
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: 26px;
+    margin: 0;
+    color: var(--red-deep);
+  }
+  .card-head .meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 6px;
+    letter-spacing: 0.02em;
+  }
+
+  /* ---------- SERVINGS COIN ---------- */
+  .servings-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 22px;
+    padding: 26px 20px 22px;
+  }
+
+  .coin-btn{
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    background: var(--cream);
+    color: var(--red-deep);
+    font-size: 20px;
+    font-family:'Source Sans 3', sans-serif;
+    font-weight:700;
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition: transform .12s ease, background .15s ease;
+    flex-shrink:0;
+  }
+  .coin-btn:hover{ background: var(--gold-soft); }
+  .coin-btn:active{ transform: scale(0.92); }
+
+  .coin{
+    position:relative;
+    width: 108px; height: 108px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 28%, #E9C568, var(--gold) 55%, #A97C24 100%);
+    border: 3px solid var(--red-deep);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: inset 0 2px 6px rgba(255,255,255,0.4), inset 0 -3px 8px rgba(0,0,0,0.25);
+    flex-shrink:0;
+  }
+  .coin-hole{
+    width: 40px; height: 40px;
+    background: var(--red);
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.35);
+    display:flex; align-items:center; justify-content:center;
+    transform: rotate(45deg);
+    border-radius: 3px;
+  }
+  .coin-num{
+    transform: rotate(-45deg);
+    color:#fff;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size: 22px;
+  }
+
+  .servings-caption{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-top: -12px;
+    padding-bottom: 8px;
+  }
+
+  .quick-servings{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    flex-wrap: wrap;
+    padding: 0 20px 24px;
+  }
+  .quick-btn{
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .quick-btn:hover{ border-color: var(--gold); color: var(--ink); }
+  .quick-btn.active{
+    background: var(--red-deep);
+    border-color: var(--red-deep);
+    color:#fff;
+  }
+
+  /* ---------- PRICE TOGGLE ---------- */
+  .price-toggle-row{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 12px;
+    padding: 0 20px 22px;
+  }
+  .price-toggle-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+  }
+  .switch{
+    position:relative;
+    width: 46px; height: 26px;
+    background: var(--line);
+    border-radius: 999px;
+    cursor:pointer;
+    flex-shrink:0;
+    transition: background .18s ease;
+    border: none;
+    padding:0;
+  }
+  .switch.on{ background: var(--red); }
+  .switch-knob{
+    position:absolute;
+    top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transition: transform .18s ease;
+  }
+  .switch.on .switch-knob{ transform: translateX(20px); }
+
+  .ing-row{
+    display:flex;
+    align-items:center;
+    gap: 12px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    transition: background .15s ease;
+  }
+  .ing-row:hover{ background: var(--cream); }
+  .ing-row.have{ opacity: 0.42; }
+  .ing-row.have .ing-name{ text-decoration: line-through; }
+
+  .ing-check{
+    width: 24px; height: 24px;
+    border-radius: 7px;
+    border: 1.5px solid var(--line);
+    background: var(--paper);
+    cursor:pointer;
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    color:#fff;
+    font-size: 13px;
+  }
+  .ing-row.have .ing-check{
+    background: var(--red);
+    border-color: var(--red);
+  }
+
+  .ing-body{
+    flex:1;
+    min-width:0;
+  }
+  .ing-name{
+    font-size: 15px;
+    color: var(--ink);
+    line-height: 1.3;
+  }
+  .ing-price{
+    display:none;
+    align-items:center;
+    gap: 6px;
+    margin-top: 4px;
+    flex-wrap: wrap;
+  }
+  .prices-on .ing-price{ display:flex; }
+
+  .price-edit{
+    display:inline-flex;
+    align-items:baseline;
+    gap:2px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    background: var(--cream);
+    border: 1px dashed var(--line);
+    border-radius: 6px;
+    padding: 2px 6px;
+  }
+  .price-input{
+    width: 58px;
+    border: none;
+    background: transparent;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--red-deep);
+    font-weight:600;
+    -moz-appearance: textfield;
+  }
+  .price-input::-webkit-outer-spin-button,
+  .price-input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .price-input:focus{ outline:none; }
+
+  .price-computed{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight:600;
+    color: var(--gold);
+  }
+
+  .ing-amounts{
+    text-align:right;
+    flex-shrink:0;
+  }
+  .ing-qty{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size: 15px;
+    color: var(--red-deep);
+    white-space: nowrap;
+  }
+  .ing-unit{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- STICKY TOTAL (mobile) ---------- */
+  .total-bar{
+    display:none;
+    position: sticky;
+    bottom: 0;
+    margin: 18px -1px -1px;
+    background: var(--red-deep);
+    color: #fff;
+    padding: 16px 22px;
+    border-radius: 0 0 var(--radius) var(--radius);
+    align-items:center;
+    justify-content:space-between;
+  }
+  .prices-on .total-bar{ display:flex; }
+  .total-bar .label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-soft);
+  }
+  .total-bar .amount{
+    font-family:'Fraunces', serif;
+    font-weight: 600;
+    font-size: 24px;
+  }
+
+  .price-note{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-soft);
+    padding: 14px 20px 4px;
+    display:none;
+  }
+  .prices-on .price-note{ display:block; }
+
+  .ledger{
+    border-top: 1px solid var(--line);
+    padding: 6px 10px 10px;
+  }
+  .ledger-title-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    padding: 18px 16px 10px;
+  }
+  .ledger-title-row h3{
+    margin:0;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .ledger-count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--gold);
+  }
+
+  .footnote{
+    text-align:center;
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+    margin-top: 40px;
+    line-height: 1.7;
+  }
+  .footnote strong{ color: var(--red-deep); }
+
+  @media (max-width: 480px){
+    .coin{ width:92px; height:92px; }
+    .coin-num{ font-size:19px; }
+    .ing-amounts{ min-width: 56px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hero">
+    <div class="hero-eyebrow"><span class="dash"></span>CURSO DE LANCY CHENG<span class="dash"></span></div>
+    <h1>Comida China Venezolana</h1>
+    <p class="sub">Cálculo de cantidad por receta</p>
+  </div>
+
+  <div class="shell">
+    <div class="picker-label">Elige tu receta</div>
+    <div class="picker" id="picker"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 id="recipeTitle">—</h2>
+        <div class="meta" id="recipeMeta">Base: 4 personas</div>
+      </div>
+
+      <div class="servings-row">
+        <button class="coin-btn" id="minusBtn" aria-label="Menos personas">–</button>
+        <div class="coin">
+          <div class="coin-hole"><span class="coin-num" id="servingsNum">4</span></div>
+        </div>
+        <button class="coin-btn" id="plusBtn" aria-label="Más personas">+</button>
+      </div>
+      <div class="servings-caption">personas</div>
+
+      <div class="quick-servings" id="quickServings"></div>
+
+      <div class="price-toggle-row">
+        <span class="price-toggle-label">Mostrar y editar precios (CLP)</span>
+        <button class="switch" id="priceSwitch" aria-label="Mostrar precios"><span class="switch-knob"></span></button>
+      </div>
+
+      <div class="ledger" id="ledger">
+        <div class="ledger-title-row">
+          <h3>Ingredientes a comprar</h3>
+          <span class="ledger-count" id="ingCount"></span>
+        </div>
+        <div id="ingList"></div>
+        <div class="price-note">Toca el precio de referencia para editarlo — se actualiza en todas las recetas.</div>
+        <div class="total-bar">
+          <span class="label">Total por comprar</span>
+          <span class="amount" id="totalAmount">$0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footnote">Marca lo que ya tienes en casa — se descuenta de tu lista.<br><strong>Comida China Venezolana</strong> · Recurso del curso</div>
+  </div>
+
+</div>
+
+<script>
+const RECIPES = {"Arroz chino": [{"name": "Aceite vegetal", "qty": 10, "unit": "ml", "key": "aceite vegetal"}, {"name": "Ajinomoto", "qty": 5, "unit": "g", "key": "ajinomoto"}, {"name": "Arroz cocido (Del dia anterior)", "qty": 500, "unit": "g", "key": "arroz cocido (del dia anterior)"}, {"name": "Brotes de soya", "qty": 100, "unit": "g", "key": "brotes de soya"}, {"name": "Camarones", "qty": 100, "unit": "g", "key": "camarones"}, {"name": "Cebollín picado", "qty": 50, "unit": "g", "key": "cebollin picado"}, {"name": "Huevos", "qty": 2, "unit": "unidad", "key": "huevos"}, {"name": "Pollo (Pechuga)", "qty": 200, "unit": "g", "key": "pollo (pechuga)"}, {"name": "Pimienta", "qty": 3, "unit": "g", "key": "pimienta"}, {"name": "Sal de mar", "qty": 5, "unit": "g", "key": "sal de mar"}, {"name": "Salsa de soya oscura", "qty": 10, "unit": "ml", "key": "salsa de soya oscura"}], "Costillas de cerdo": [{"name": "Costillar de cerdo", "qty": 1.2, "unit": "pieza", "key": "costillar de cerdo"}, {"name": "Salsa de tomate o kétchup", "qty": 60, "unit": "g", "key": "salsa de tomate o ketchup"}, {"name": "Ajo 3 dientes", "qty": 5, "unit": "g", "key": "ajo 3 dientes"}, {"name": "Pimienta", "qty": 3, "unit": "g", "key": "pimienta"}, {"name": "5 Especias china", "qty": 5, "unit": "g", "key": "5 especias china"}, {"name": "Colorante rojo de alimentos", "qty": 4, "unit": "g", "key": "colorante rojo de alimentos"}, {"name": "Sal de mar", "qty": 12, "unit": "g", "key": "sal de mar"}, {"name": "Ajinomoto", "qty": 5, "unit": "g", "key": "ajinomoto"}, {"name": "Miel de abeja", "qty": 15, "unit": "g", "key": "miel de abeja"}, {"name": "1/2 copa de vino (80ML Aprox)", "qty": 80, "unit": "ml", "key": "1/2 copa de vino (80ml aprox)"}], "Pollo Agridulce": [{"name": "Pechuga cortada en cubos pequeños", "qty": 400, "unit": "g", "key": "pechuga cortada en cubos pequeños"}, {"name": "Salsa de tomate o kétchup", "qty": 120, "unit": "g", "key": "salsa de tomate o ketchup"}, {"name": "Sal de mar", "qty": 5, "unit": "g", "key": "sal de mar"}, {"name": "Harina de trigo", "qty": 120, "unit": "g", "key": "harina de trigo"}, {"name": "Vinagre", "qty": 35, "unit": "ml", "key": "vinagre"}, {"name": "Huevos", "qty": 3, "unit": "unidad", "key": "huevos"}, {"name": "Azúcar", "qty": 35, "unit": "g", "key": "azucar"}, {"name": "Piña en trozos", "qty": 200, "unit": "g", "key": "piña en trozos"}, {"name": "Aceite Vegetal", "qty": 1000, "unit": "ml", "key": "aceite vegetal"}, {"name": "Semillas de sésamo", "qty": 3, "unit": "g", "key": "semillas de sesamo"}, {"name": "Jengibre en polvo", "qty": 6, "unit": "g", "key": "jengibre en polvo"}], "Lumpias": [{"name": "Zanahoria rallada", "qty": 100, "unit": "g", "key": "zanahoria rallada"}, {"name": "Harina de trigo", "qty": 100, "unit": "g", "key": "harina de trigo"}, {"name": "Fécula de maíz", "qty": 20, "unit": "g", "key": "fecula de maiz"}, {"name": "Jamón en julianas", "qty": 100, "unit": "g", "key": "jamon en julianas"}, {"name": "Repollo en juliana", "qty": 100, "unit": "g", "key": "repollo en juliana"}, {"name": "Pimienta", "qty": 4, "unit": "g", "key": "pimienta"}, {"name": "5 Especias china", "qty": 6, "unit": "g", "key": "5 especias china"}, {"name": "Nuez moscada", "qty": 5, "unit": "g", "key": "nuez moscada"}, {"name": "Queso en Bastones", "qty": 80, "unit": "g", "key": "queso en bastones"}, {"name": "Huevos", "qty": 2, "unit": "unidad", "key": "huevos"}, {"name": "Vinagre", "qty": 30, "unit": "ml", "key": "vinagre"}, {"name": "Aceite", "qty": 100, "unit": "ml", "key": "aceite"}, {"name": "Sal de mar", "qty": 5, "unit": "g", "key": "sal de mar"}, {"name": "Salsa de tomate o kétchup", "qty": 20, "unit": "g", "key": "salsa de tomate o ketchup"}, {"name": "Azúcar", "qty": 30, "unit": "g", "key": "azucar"}], "Pollo Celestial": [{"name": "Pechuga de pollo cortada en cubos", "qty": 500, "unit": "g", "key": "pechuga de pollo cortada en cubos"}, {"name": "Harina de trigo", "qty": 100, "unit": "g", "key": "harina de trigo"}, {"name": "Huevos", "qty": 2, "unit": "unidad", "key": "huevos"}, {"name": "Leche", "qty": 200, "unit": "ml", "key": "leche"}, {"name": "Fécula de maíz", "qty": 50, "unit": "g", "key": "fecula de maiz"}, {"name": "Sal de mar", "qty": 4, "unit": "g", "key": "sal de mar"}, {"name": "Ajo", "qty": 4, "unit": "g", "key": "ajo"}, {"name": "Cebollín picado", "qty": 50, "unit": "g", "key": "cebollin picado"}, {"name": "Agua (Cantidad necesaria)", "qty": null, "unit": "", "key": "agua (cantidad necesaria)"}, {"name": "Aceite para freir", "qty": 1000, "unit": "ml", "key": "aceite para freir"}], "Chop Suey": [{"name": "Carne de Res", "qty": 150, "unit": "g", "key": "carne de res"}, {"name": "Carne de Cerdo", "qty": 150, "unit": "g", "key": "carne de cerdo"}, {"name": "Pechuga de pollo", "qty": 150, "unit": "g", "key": "pechuga de pollo"}, {"name": "Aceite vegetal", "qty": 50, "unit": "ml", "key": "aceite vegetal"}, {"name": "5 Especies china", "qty": 5, "unit": "g", "key": "5 especies china"}, {"name": "Sal de mar", "qty": 6, "unit": "g", "key": "sal de mar"}, {"name": "Pimienta", "qty": 8, "unit": "g", "key": "pimienta"}, {"name": "Ajinomoto", "qty": 5, "unit": "g", "key": "ajinomoto"}, {"name": "Repollo en juliana", "qty": 100, "unit": "g", "key": "repollo en juliana"}, {"name": "Azúcar", "qty": 10, "unit": "g", "key": "azucar"}, {"name": "Pimenton en cuadritos o tiras", "qty": 100, "unit": "g", "key": "pimenton en cuadritos o tiras"}, {"name": "Cebolla en juliana", "qty": 100, "unit": "g", "key": "cebolla en juliana"}, {"name": "Brotes de soya", "qty": 100, "unit": "g", "key": "brotes de soya"}, {"name": "Nuez moscada", "qty": 4, "unit": "g", "key": "nuez moscada"}, {"name": "Salsa de soya", "qty": 15, "unit": "ml", "key": "salsa de soya"}, {"name": "Ajo (3 dientes)", "qty": 5, "unit": "diente", "key": "ajo (3 dientes)"}, {"name": "Brócoli", "qty": 100, "unit": "g", "key": "brocoli"}, {"name": "Agua (Cantidad necesaria)", "qty": null, "unit": "ml", "key": "agua (cantidad necesaria)"}], "Pollo Agridulce + Vegetales": [{"name": "Pechuca de pollo en cubos", "qty": 500, "unit": "g", "key": "pechuca de pollo en cubos"}, {"name": "Vinagre", "qty": 40, "unit": "ml", "key": "vinagre"}, {"name": "Harina de trigo", "qty": 120, "unit": "g", "key": "harina de trigo"}, {"name": "Azúcar", "qty": 40, "unit": "g", "key": "azucar"}, {"name": "Pimenton rojo en cuadritos", "qty": 100, "unit": "g", "key": "pimenton rojo en cuadritos"}, {"name": "Zanahoria", "qty": 100, "unit": "g", "key": "zanahoria"}, {"name": "Cebolla", "qty": 100, "unit": "g", "key": "cebolla"}, {"name": "Huevos", "qty": 2, "unit": "unidad", "key": "huevos"}, {"name": "Fécula de maíz", "qty": 30, "unit": "g", "key": "fecula de maiz"}, {"name": "Ajonjolí", "qty": 10, "unit": "g", "key": "ajonjoli"}, {"name": "Aceite vegetal", "qty": 70, "unit": "ml", "key": "aceite vegetal"}, {"name": "Jengibre fresco", "qty": 10, "unit": "g", "key": "jengibre fresco"}, {"name": "Piña en trozos", "qty": 120, "unit": "g", "key": "piña en trozos"}, {"name": "Pimenton verde en cuadritos", "qty": 100, "unit": "g", "key": "pimenton verde en cuadritos"}, {"name": "Salsa de tomate o kétchup", "qty": 120, "unit": "g", "key": "salsa de tomate o ketchup"}, {"name": "Sal de mar", "qty": 8, "unit": "g", "key": "sal de mar"}], "Chow Mein": [{"name": "Carne de Res", "qty": 150, "unit": "g", "key": "carne de res"}, {"name": "Carne de Cerdo", "qty": 150, "unit": "g", "key": "carne de cerdo"}, {"name": "Pechuga de pollo", "qty": 150, "unit": "g", "key": "pechuga de pollo"}, {"name": "Salsa de soya", "qty": 15, "unit": "ml", "key": "salsa de soya"}, {"name": "Aceite vegetal", "qty": 50, "unit": "ml", "key": "aceite vegetal"}, {"name": "5 Especias china", "qty": 5, "unit": "g", "key": "5 especias china"}, {"name": "Brócoli", "qty": 100, "unit": "g", "key": "brocoli"}, {"name": "Sal de mar", "qty": 6, "unit": "g", "key": "sal de mar"}, {"name": "Pimienta", "qty": 8, "unit": "g", "key": "pimienta"}, {"name": "Azúcar", "qty": 5, "unit": "g", "key": "azucar"}, {"name": "Jengibre fresco", "qty": 100, "unit": "g", "key": "jengibre fresco"}, {"name": "Cebolla en tiras", "qty": 10, "unit": "g", "key": "cebolla en tiras"}, {"name": "Repollo en tiras", "qty": 100, "unit": "g", "key": "repollo en tiras"}, {"name": "Pimentón (Colores varios)", "qty": 100, "unit": "g", "key": "pimenton (colores varios)"}, {"name": "Fécula de maíz", "qty": 4, "unit": "g", "key": "fecula de maiz"}, {"name": "Zanahoria en tiras", "qty": 100, "unit": "g", "key": "zanahoria en tiras"}, {"name": "Ajinomoto", "qty": 5, "unit": "g", "key": "ajinomoto"}, {"name": "Brotes de soya", "qty": 70, "unit": "g", "key": "brotes de soya"}, {"name": "Nuez moscada", "qty": 4, "unit": "g", "key": "nuez moscada"}, {"name": "Fideos de arroz, porotos o espagueti", "qty": 500, "unit": "g", "key": "fideos de arroz, porotos o espagueti"}, {"name": "Agua (Cantidad necesaria)", "qty": null, "unit": "", "key": "agua (cantidad necesaria)"}], "Tortillas Foo Young": [{"name": "Huevos", "qty": 6, "unit": "unidad", "key": "huevos"}, {"name": "Cebollín picado", "qty": 50, "unit": "g", "key": "cebollin picado"}, {"name": "Pimienta", "qty": 8, "unit": "g", "key": "pimienta"}, {"name": "Fécula de maíz", "qty": 20, "unit": "g", "key": "fecula de maiz"}, {"name": "Pechuga de pollo en trozos pequeños", "qty": 300, "unit": "g", "key": "pechuga de pollo en trozos pequeños"}, {"name": "Ajinomoto", "qty": 5, "unit": "g", "key": "ajinomoto"}, {"name": "Salsa de ostras", "qty": 40, "unit": "ml", "key": "salsa de ostras"}, {"name": "Brotes de soya", "qty": 50, "unit": "g", "key": "brotes de soya"}, {"name": "Cebolla cortada pequeña", "qty": 100, "unit": "g", "key": "cebolla cortada pequeña"}, {"name": "5 Especias china", "qty": 10, "unit": "g", "key": "5 especias china"}, {"name": "Azúcar", "qty": 10, "unit": "g", "key": "azucar"}, {"name": "Caldo de pollo", "qty": 50, "unit": "ml", "key": "caldo de pollo"}, {"name": "Camarones", "qty": 150, "unit": "g", "key": "camarones"}, {"name": "Sal de mar", "qty": 5, "unit": "g", "key": "sal de mar"}, {"name": "Ajo crudo", "qty": 6, "unit": "g", "key": "ajo crudo"}, {"name": "Jengibre fresco", "qty": 10, "unit": "g", "key": "jengibre fresco"}], "Pollo con Jojoticos chinos": [{"name": "Jengibre fresco", "qty": 10, "unit": "g", "key": "jengibre fresco"}, {"name": "Ajo crudo", "qty": 5, "unit": "g", "key": "ajo crudo"}, {"name": "Caldo de pollo", "qty": 30, "unit": "ml", "key": "caldo de pollo"}, {"name": "Zanahoria", "qty": 100, "unit": "g", "key": "zanahoria"}, {"name": "Cebollín picado", "qty": 100, "unit": "g", "key": "cebollin picado"}, {"name": "Pimienta", "qty": 6, "unit": "g", "key": "pimienta"}, {"name": "Fécula de maíz", "qty": 20, "unit": "g", "key": "fecula de maiz"}, {"name": "Pechuga de pollo en trozos pequeños", "qty": 450, "unit": "g", "key": "pechuga de pollo en trozos pequeños"}, {"name": "Ajinomoto", "qty": 6, "unit": "g", "key": "ajinomoto"}, {"name": "Salsa de ostras", "qty": 40, "unit": "ml", "key": "salsa de ostras"}, {"name": "Cebolla cortada pequeña", "qty": 100, "unit": "g", "key": "cebolla cortada pequeña"}, {"name": "Azúcar", "qty": 15, "unit": "g", "key": "azucar"}, {"name": "Sal de mar", "qty": 10, "unit": "g", "key": "sal de mar"}, {"name": "Jojoticos tiernos o Baby corn", "qty": 250, "unit": "g", "key": "jojoticos tiernos o baby corn"}, {"name": "Pimentón (Colores varios)", "qty": 10, "unit": "g", "key": "pimenton (colores varios)"}]};
+const BASE_CATALOG = {"aceite vegetal": {"price": 2800, "priceUnit": "litro"}, "ajinomoto": {"price": 6000, "priceUnit": "kg"}, "arroz cocido (del dia anterior)": {"price": 1380, "priceUnit": "kg"}, "brotes de soya": {"price": 6500, "priceUnit": "kg"}, "camarones": {"price": 14000, "priceUnit": "kg"}, "cebollin picado": {"price": 1500, "priceUnit": "kg"}, "huevos": {"price": 280, "priceUnit": "unidad"}, "pollo (pechuga)": {"price": 7990, "priceUnit": "kg"}, "pimienta": {"price": 12500, "priceUnit": "kg"}, "sal de mar": {"price": 1500, "priceUnit": "kg"}, "salsa de soya oscura": {"price": 9000, "priceUnit": "litro"}, "costillar de cerdo": {"price": 7800, "priceUnit": "kg"}, "salsa de tomate o ketchup": {"price": 4900, "priceUnit": "kg"}, "ajo 3 dientes": {"price": 6000, "priceUnit": "kg"}, "5 especias china": {"price": 20000, "priceUnit": "kg"}, "colorante rojo de alimentos": {"price": 20000, "priceUnit": "kg"}, "miel de abeja": {"price": 8900, "priceUnit": "kg"}, "1/2 copa de vino (80ml aprox)": {"price": 4500, "priceUnit": "litro"}, "pechuga cortada en cubos pequeños": {"price": 7990, "priceUnit": "kg"}, "harina de trigo": {"price": 1500, "priceUnit": "kg"}, "vinagre": {"price": 2800, "priceUnit": "litro"}, "azucar": {"price": 1500, "priceUnit": "kg"}, "piña en trozos": {"price": 7500, "priceUnit": "kg"}, "semillas de sesamo": {"price": 5000, "priceUnit": "kg"}, "jengibre en polvo": {"price": 15000, "priceUnit": "kg"}, "zanahoria rallada": {"price": 1200, "priceUnit": "kg"}, "fecula de maiz": {"price": 14000, "priceUnit": "kg"}, "jamon en julianas": {"price": 9500, "priceUnit": "kg"}, "repollo en juliana": {"price": 1200, "priceUnit": "kg"}, "nuez moscada": {"price": 24000, "priceUnit": "kg"}, "queso en bastones": {"price": 9600, "priceUnit": "kg"}, "aceite": {"price": 2800, "priceUnit": "litro"}, "pechuga de pollo cortada en cubos": {"price": 7990, "priceUnit": "kg"}, "leche": {"price": 1350, "priceUnit": "litro"}, "ajo": {"price": 6000, "priceUnit": "kg"}, "aceite para freir": {"price": 2800, "priceUnit": "litro"}, "carne de res": {"price": 11000, "priceUnit": "kg"}, "carne de cerdo": {"price": 6900, "priceUnit": "kg"}, "pechuga de pollo": {"price": 7990, "priceUnit": "kg"}, "5 especies china": {"price": 20000, "priceUnit": "kg"}, "pimenton en cuadritos o tiras": {"price": 3200, "priceUnit": "kg"}, "cebolla en juliana": {"price": 1200, "priceUnit": "kg"}, "salsa de soya": {"price": 9000, "priceUnit": "litro"}, "ajo (3 dientes)": {"price": 6000, "priceUnit": "kg"}, "brocoli": {"price": 3000, "priceUnit": "kg"}, "pechuca de pollo en cubos": {"price": 7990, "priceUnit": "kg"}, "pimenton rojo en cuadritos": {"price": 3200, "priceUnit": "kg"}, "zanahoria": {"price": 1400, "priceUnit": "kg"}, "cebolla": {"price": 1200, "priceUnit": "kg"}, "ajonjoli": {"price": 5000, "priceUnit": "kg"}, "jengibre fresco": {"price": 4000, "priceUnit": "kg"}, "pimenton verde en cuadritos": {"price": 3200, "priceUnit": "kg"}, "cebolla en tiras": {"price": 1300, "priceUnit": "kg"}, "repollo en tiras": {"price": 3200, "priceUnit": "kg"}, "pimenton (colores varios)": {"price": 1500, "priceUnit": "kg"}, "zanahoria en tiras": {"price": 1500, "priceUnit": "kg"}, "fideos de arroz, porotos o espagueti": {"price": 3000, "priceUnit": "kg"}, "pechuga de pollo en trozos pequeños": {"price": 7990, "priceUnit": "kg"}, "salsa de ostras": {"price": 17000, "priceUnit": "litro"}, "cebolla cortada pequeña": {"price": 1200, "priceUnit": "kg"}, "caldo de pollo": {"price": 3690, "priceUnit": "litro"}, "ajo crudo": {"price": 6000, "priceUnit": "kg"}, "jojoticos tiernos o baby corn": {"price": 3800, "priceUnit": "kg"}};
+
+const BASE_SERVINGS = 4;
+const recipeNames = Object.keys(RECIPES);
+let currentRecipe = recipeNames[0];
+let servings = BASE_SERVINGS;
+let haveSet = new Set(); // key: recipe|ingredientName
+let showPrices = false;
+
+// Editable price catalog (in-memory + best-effort localStorage persistence)
+let catalog = {};
+Object.keys(BASE_CATALOG).forEach(k => catalog[k] = {...BASE_CATALOG[k]});
+
+function loadSavedPrices(){
+  try {
+    const saved = JSON.parse(localStorage.getItem('cccv_precios') || '{}');
+    Object.keys(saved).forEach(k => {
+      if (catalog[k]) catalog[k].price = saved[k];
+    });
+  } catch(e) { /* sin localStorage disponible, seguimos con precios base */ }
+}
+function savePrice(key, price){
+  try {
+    const saved = JSON.parse(localStorage.getItem('cccv_precios') || '{}');
+    saved[key] = price;
+    localStorage.setItem('cccv_precios', JSON.stringify(saved));
+  } catch(e) { /* no se pudo persistir, el precio sigue activo en esta sesión */ }
+}
+loadSavedPrices();
+
+const picker = document.getElementById('picker');
+const recipeTitle = document.getElementById('recipeTitle');
+const recipeMeta = document.getElementById('recipeMeta');
+const servingsNum = document.getElementById('servingsNum');
+const ingList = document.getElementById('ingList');
+const ingCount = document.getElementById('ingCount');
+const quickServings = document.getElementById('quickServings');
+const ledger = document.getElementById('ledger');
+const priceSwitch = document.getElementById('priceSwitch');
+const totalAmount = document.getElementById('totalAmount');
+
+function formatQty(n){
+  if (n === null || n === undefined) return '—';
+  return Math.ceil(n).toString();
+}
+
+function formatCLP(n){
+  return '$' + Math.round(n).toLocaleString('es-CL');
+}
+
+function unitLabel(u){
+  return {kg:'kg', litro:'litro', unidad:'unidad', pieza:'pieza', diente:'diente'}[u] || u;
+}
+
+function needsDiv(unit){
+  return unit === 'g' || unit === 'ml';
+}
+
+function computeItemCost(item, ratio){
+  const cat = catalog[item.key];
+  if (!cat || item.qty === null) return 0;
+  const qty = item.qty * ratio;
+  return needsDiv(item.unit) ? (qty * cat.price / 1000) : (qty * cat.price);
+}
+
+function renderPicker(){
+  picker.innerHTML = '';
+  recipeNames.forEach(name => {
+    const btn = document.createElement('button');
+    btn.className = 'chip' + (name === currentRecipe ? ' active' : '');
+    btn.textContent = name;
+    btn.onclick = () => { currentRecipe = name; render(); };
+    picker.appendChild(btn);
+  });
+}
+
+function renderQuickServings(){
+  const options = [2,4,6,8,10,12];
+  quickServings.innerHTML = '';
+  options.forEach(n => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-btn' + (n === servings ? ' active' : '');
+    btn.textContent = n;
+    btn.onclick = () => { servings = n; render(); };
+    quickServings.appendChild(btn);
+  });
+}
+
+function render(){
+  renderPicker();
+  renderQuickServings();
+
+  recipeTitle.textContent = currentRecipe;
+  recipeMeta.textContent = `Base: ${BASE_SERVINGS} personas · receta original del curso`;
+  servingsNum.textContent = servings;
+
+  ledger.classList.toggle('prices-on', showPrices);
+  priceSwitch.classList.toggle('on', showPrices);
+
+  const ratio = servings / BASE_SERVINGS;
+  const items = RECIPES[currentRecipe];
+
+  ingList.innerHTML = '';
+  let pending = 0;
+  let totalPending = 0;
+
+  items.forEach(item => {
+    const rowKey = currentRecipe + '|' + item.name;
+    const has = haveSet.has(rowKey);
+    if (!has) pending++;
+
+    const cat = catalog[item.key];
+    const cost = computeItemCost(item, ratio);
+    if (!has) totalPending += cost;
+
+    const row = document.createElement('div');
+    row.className = 'ing-row' + (has ? ' have' : '');
+
+    const check = document.createElement('div');
+    check.className = 'ing-check';
+    check.textContent = has ? '✓' : '';
+    check.onclick = () => {
+      if (haveSet.has(rowKey)) haveSet.delete(rowKey); else haveSet.add(rowKey);
+      render();
+    };
+
+    const body = document.createElement('div');
+    body.className = 'ing-body';
+
+    const name = document.createElement('div');
+    name.className = 'ing-name';
+    name.textContent = item.name;
+    body.appendChild(name);
+
+    if (item.qty !== null && cat) {
+      const priceWrap = document.createElement('div');
+      priceWrap.className = 'ing-price';
+
+      const editWrap = document.createElement('label');
+      editWrap.className = 'price-edit';
+      editWrap.innerHTML = '$';
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.className = 'price-input';
+      input.value = cat.price;
+      input.min = '0';
+      input.inputMode = 'decimal';
+      input.onclick = (e) => e.stopPropagation();
+      input.onchange = (e) => {
+        const val = parseFloat(e.target.value);
+        if (!isNaN(val) && val >= 0) {
+          catalog[item.key].price = val;
+          savePrice(item.key, val);
+        }
+        render();
+      };
+      editWrap.appendChild(input);
+      const perUnit = document.createElement('span');
+      perUnit.textContent = '/' + unitLabel(cat.priceUnit);
+      editWrap.appendChild(perUnit);
+      priceWrap.appendChild(editWrap);
+
+      const computed = document.createElement('span');
+      computed.className = 'price-computed';
+      computed.textContent = formatCLP(cost);
+      priceWrap.appendChild(computed);
+
+      body.appendChild(priceWrap);
+    }
+
+    const amounts = document.createElement('div');
+    amounts.className = 'ing-amounts';
+
+    const qty = document.createElement('div');
+    qty.className = 'ing-qty';
+    qty.textContent = item.qty === null ? 'a gusto' : formatQty(item.qty * ratio);
+
+    const unit = document.createElement('div');
+    unit.className = 'ing-unit';
+    unit.textContent = item.qty === null ? '' : item.unit;
+
+    amounts.appendChild(qty);
+    amounts.appendChild(unit);
+
+    row.appendChild(check);
+    row.appendChild(body);
+    row.appendChild(amounts);
+    ingList.appendChild(row);
+  });
+
+  ingCount.textContent = `${pending} de ${items.length} por comprar`;
+  totalAmount.textContent = formatCLP(totalPending);
+}
+
+document.getElementById('minusBtn').onclick = () => {
+  if (servings > 1) { servings -= 1; render(); }
+};
+document.getElementById('plusBtn').onclick = () => {
+  servings += 1; render();
+};
+priceSwitch.onclick = () => {
+  showPrices = !showPrices;
+  render();
+};
+
+render();
+
+// Registro del Service Worker (permite instalar la app y usarla sin internet)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => {
+      console.log('No se pudo registrar el service worker:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
